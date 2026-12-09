@@ -2,7 +2,8 @@ import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 
 import { SignInForm } from "@/app/sign-in/SignInForm";
-import { getSessionUser, isAdminEmail } from "@/lib/auth";
+import { getSessionUser } from "@/lib/auth";
+import { operatorCanSignIn } from "@/lib/operators";
 
 export const metadata: Metadata = {
   // The one page that had no title of its own, so it inherited the root
@@ -20,9 +21,8 @@ export default async function SignInPage({
   const raw = typeof params.next === "string" ? params.next : "/admin";
   const next = raw.startsWith("/") && !raw.startsWith("//") ? raw : "/admin";
 
-  // Already signed in as an operator → nothing to do here.
   const user = await getSessionUser();
-  if (user && isAdminEmail(user.email)) {
+  if (user && (await operatorCanSignIn(user.email))) {
     redirect(next);
   }
 

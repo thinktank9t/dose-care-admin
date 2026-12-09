@@ -120,6 +120,15 @@ export function SignOutIcon({ size = 14, className }: IconProps) {
   );
 }
 
+export function KeyIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <circle cx="8" cy="15" r="4" />
+      <path d="m11 12 9-9M16 7l3 3M14 5l2 2" />
+    </svg>
+  );
+}
+
 export function MailIcon({ size = 16, className }: IconProps) {
   return (
     <svg {...base(size, className)}>

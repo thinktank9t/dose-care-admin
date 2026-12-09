@@ -22,7 +22,7 @@ export function Forbidden({ email }: { email?: string | null }) {
           )}
         </p>
         <p className="mt-2 text-small text-ink-3">
-          Ask whoever runs the deployment to add the address to ADMIN_EMAILS.
+          This operator is turned off. Another operator can turn it back on.
         </p>
         <form action={signOut} className="mt-5">
           <button type="submit" className="btn btn-secondary btn-sm">
