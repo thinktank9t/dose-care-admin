@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { GridIcon, ReceiptIcon, TagIcon, UsersIcon } from "@/components/icons";
+import { GridIcon, KeyIcon, ReceiptIcon, TagIcon, UsersIcon } from "@/components/icons";
 
 /**
  * Dashboard navigation. The active treatment reuses the filter-pill logic
@@ -23,6 +23,7 @@ const ITEMS = [
   { href: "/admin/payments", label: "Payments", Icon: ReceiptIcon },
   { href: "/admin/users", label: "Users", Icon: UsersIcon },
   { href: "/admin/plans", label: "Plans", Icon: TagIcon },
+  { href: "/admin/operators", label: "Operators", Icon: KeyIcon },
 ] as const;
 
 function isActive(pathname: string, href: string): boolean {

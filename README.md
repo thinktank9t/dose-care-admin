@@ -41,49 +41,32 @@ row-level security policy in the database.
 | Variable | Where it comes from | Why it is needed |
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase → Project Settings → Data API | The project endpoint. |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase → Project Settings → API keys → `anon` | Used for **auth only** — signing in, reading the session. |
-| `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → API keys → `service_role` | Every dashboard read. An operator needs *everyone's* rows, which `anon` is not entitled to. **Bypasses RLS — server-only, never import it into a client component.** |
-| `ADMIN_EMAILS` | You decide | Comma-separated allowlist of operator addresses. See below. |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase → Project Settings → API keys → `anon` | Supabase client key. Operator sign-in does not use it. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → API keys → `service_role` | Every dashboard read, including the operator check against `admin_users`. **Bypasses RLS — server-only, never import it into a client component.** |
+| `ADMIN_SESSION_SECRET` | You generate it | Seals the operator session cookie. A long random string. |
 
 If `SUPABASE_SERVICE_ROLE_KEY` is missing or still a placeholder, pages render
 a "Database key not configured" card with the fix in it instead of an empty
 table.
 
-### `ADMIN_EMAILS` — who is allowed in
+### Who is allowed in
 
-Authorization is an **env allowlist**, not a database role. There is no
-`admins` table, deliberately: inventing one would put the dashboard's access
-control in the same rows the dashboard reads.
+An operator is a row in `public.admin_users` with a password hash. Sign-in
+checks that row and sets a cookie sealed with `ADMIN_SESSION_SECRET`. The
+account is not created in Supabase Auth and is not a `public.users` row.
 
-```bash
-ADMIN_EMAILS=you@example.com,ops@example.com
-```
+A signed-in operator adds the next one from **Operators**. Turning off the
+last operator who can still sign in is refused.
 
-- Compared case-insensitively, whitespace around each entry is trimmed.
-- A signed-in address **not** on this list gets the forbidden card.
-- Because it is an env var, **changing who can get in requires a redeploy.**
-  For a two-operator finance tool that is the feature, not the limitation.
-
-Signing in successfully is not the same as being authorized. Supabase owns
-"is this credential valid"; this app owns "is this person an operator", and
-those run at different moments for different reasons.
+Merging to `dev` deploys `admin.dev.dose-care.com`. The setup is in
+[`docs/environments.md`](docs/environments.md).
 
 ---
 
 ## Getting an operator account
 
-**There is no sign-up screen, and passwords are not managed in this codebase.**
-Accounts live in Supabase Auth, so you create them there:
-
-1. **Supabase Dashboard → Authentication → Users → Add user**
-2. Enter the email and a password, and tick **Auto Confirm User** (without it
-   the account cannot sign in until the confirmation email is clicked).
-3. Add that same email to `ADMIN_EMAILS` in `.env.local`, then restart
-   `npm run dev`. Step 2 without step 3 gets you the forbidden card.
-
-**Forgot a password, or need to rotate one?** Same place — Supabase Dashboard
-→ Authentication → Users → the user's ⋯ menu → **Reset password**. Do not look
-for this in the app; it is not there.
+The first operator is inserted in `public.admin_users` with a password hash.
+After that, a signed-in operator adds the next one on **Operators**.
 
 The sign-in form deliberately gives the same error for a wrong password and an
 unknown address, so it cannot be used to discover which addresses have an
@@ -281,7 +264,7 @@ transaction ids, user ids, env var names.
 | Symptom | Cause |
 |---|---|
 | "Database key not configured" card | `SUPABASE_SERVICE_ROLE_KEY` missing or still `local-dev-unused`. Restart the dev server after editing `.env.local`. |
-| "Not an admin account" card | Signed in, but the address is not in `ADMIN_EMAILS`. Add it and restart. |
+| "Not an admin account" card | The operator was turned off. Another operator can turn it back on. |
 | Sign-in rejects a password you just set | The Supabase user was created without **Auto Confirm User**. |
 | `typecheck` fails on `PageProps<"/some/route">` | Typed routes are stale. Run `npm run build`. |
 | Headings or table headers look wrong after a CSS edit | A rule escaped `@layer base`, or a utility sets `display` on a `<th>`. See the conventions above. |

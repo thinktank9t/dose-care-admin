@@ -3,55 +3,51 @@
 import { revalidatePath } from "next/cache";
 import { RedirectType, redirect } from "next/navigation";
 
-import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { passwordMatches, validOperatorEmail, normalizeOperatorEmail } from "@/lib/operators";
+import { clearOperatorCookie, hasSessionSecret, writeOperatorCookie } from "@/lib/session";
+import { hasServiceKey } from "@/lib/supabase/admin";
 
 export type SignInState =
   | { status: "idle" }
   | { status: "error"; reason: "invalid" | "wrong" | "unknown" };
 
 /**
- * Email + password sign-in.
+ * Email + password sign-in against `public.admin_users`.
  *
- * The user row lives in Supabase Auth (created once via the dashboard or
- * `auth.admin.createUser`). The allowlist still runs in `requireAdmin()`
- * after sign-in — a successful sign-in with an email not on
- * `ADMIN_EMAILS` will land on the forbidden card, not the dashboard. The
- * two checks happen at different times for different reasons: Supabase
- * owns "is this credential valid", this app owns "is this person an
- * operator".
+ * A missing row, a wrong password, and a turned-off operator all return
+ * the same error, so the form is not an oracle for which addresses exist.
+ * The account is not a Supabase Auth user and not a `public.users` row.
  */
 export async function signInWithPassword(
   _prev: SignInState,
   formData: FormData,
 ): Promise<SignInState> {
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const email = normalizeOperatorEmail(String(formData.get("email") ?? ""));
   const password = String(formData.get("password") ?? "");
 
   if (!email || !password) {
     return { status: "error", reason: "invalid" };
   }
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+  if (!validOperatorEmail(email)) {
     return { status: "error", reason: "invalid" };
   }
-
-  const supabase = await getSupabaseServerClient();
-  const { error } = await supabase.auth.signInWithPassword({
-    email,
-    password,
-  });
-
-  if (error) {
-    // Supabase collapses every credential failure ("user not found",
-    // "wrong password", "email not confirmed") into the same opaque
-    // "Invalid login credentials" — by design, so the form is not an
-    // oracle for which addresses have one. We keep the same collapse here.
-    return { status: "error", reason: "wrong" };
+  if (!hasServiceKey() || !hasSessionSecret()) {
+    return { status: "error", reason: "unknown" };
   }
 
+  const matches = await passwordMatches(email, password);
+  if (!matches) return { status: "error", reason: "wrong" };
+
+  const wrote = await writeOperatorCookie(email);
+  if (!wrote) return { status: "error", reason: "unknown" };
+
   const nextParam = formData.get("next");
-  const next = typeof nextParam === "string" && nextParam.startsWith("/")
-    ? nextParam
-    : "/admin";
+  const next =
+    typeof nextParam === "string" &&
+    nextParam.startsWith("/") &&
+    !nextParam.startsWith("//")
+      ? nextParam
+      : "/admin";
 
   redirect(next);
 }
@@ -101,10 +97,7 @@ export async function signInWithPassword(
  * queued before it.
  */
 export async function signOut(): Promise<void> {
-  const supabase = await getSupabaseServerClient();
-  // Clears the auth cookies. `setAll` in server.ts can actually write here —
-  // a Server Action may set cookies, unlike a Server Component render.
-  await supabase.auth.signOut();
+  await clearOperatorCookie();
 
   revalidatePath("/", "layout");
 
