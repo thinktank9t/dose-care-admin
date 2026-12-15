@@ -67,7 +67,7 @@ export default async function PlansPage({
         <p
           role="status"
           data-testid="plan-updated"
-          className={`mt-6 rounded-2xl p-4 text-small ${
+          className={`mt-6 max-w-[80ch] rounded-2xl p-4 text-small ${
             updatedPlan.is_active
               ? "bg-accent-soft text-accent-ink"
               : "bg-warn-soft text-warn"
