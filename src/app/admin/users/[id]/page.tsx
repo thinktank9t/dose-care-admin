@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
+import { grantPremium } from "@/app/admin/users/[id]/actions";
 import { Forbidden, MissingServiceKey } from "@/components/Forbidden";
 import { PageHeader } from "@/components/PageHeader";
 import { StatusPill } from "@/components/StatusPill";
@@ -14,6 +15,7 @@ import { daysUntil, premiumState } from "@/lib/db/types";
 import { hasServiceKey } from "@/lib/supabase/admin";
 import { formatDate, formatDateTime, orDash } from "@/lib/format";
 import { usersHref } from "@/lib/user-views";
+import { strParam } from "@/lib/url";
 
 export const metadata: Metadata = {
   // Static, not generated from the row: a per-user title would mean a second
@@ -30,24 +32,32 @@ export const metadata: Metadata = {
  * table advertised a detail view that answered 404. `getUser()` had already
  * been written for it and sat unused.
  *
- * Read-only is the whole scope. There is no grant, revoke or extend control
- * here: changing a user's premium window writes to the database, and this
- * dashboard's only write path today is the sign-in identity link. An operator
- * comes here to read the row behind a status pill — plan and `premium_until`
- * disagree by design, and this is where you see both.
+ * The one write is Grant premium, which calls grant_premium. Plan and
+ * premium_until still disagree by design, so both stay visible.
  *
  * Every column of `UserRow` is shown. A detail page that hides fields sends
  * the operator to the Supabase table editor, which is the thing it is meant
  * to replace.
  */
+const GRANT_COPY: Record<string, string> = {
+  ok: "Premium granted. The dates above are what the database stored.",
+  anonymous: "An anonymous account cannot be granted Premium. They need a Google sign-in first.",
+  missing: "That user is no longer there.",
+  invalid: "Choose monthly or yearly.",
+  failed: "Could not grant Premium. Try again.",
+};
+
 export default async function UserDetailPage({
   params,
+  searchParams,
 }: PageProps<"/admin/users/[id]">) {
   const gate = await requireAdmin("/admin/users");
   if (!gate.ok) return <Forbidden email={gate.email} />;
   if (!hasServiceKey()) return <MissingServiceKey />;
 
   const { id } = await params;
+  const grantCode = strParam((await searchParams).grant);
+  const grant = GRANT_COPY[grantCode] ?? "";
   const user = await getUser(id);
 
   // A bad id in the URL is a 404, not an empty detail page: an empty one
@@ -58,12 +68,12 @@ export default async function UserDetailPage({
   const left = daysUntil(user.premium_until);
 
   return (
-    <div className="container-wide py-12">
+    <div className="container-wide py-8">
       <PageHeader
         title={user.name ?? "Unnamed user"}
         subtitle="The row exactly as stored. Status is derived from plan and premium_until together, so check both before acting on it."
         action={
-          <Link href={usersHref({})} className="btn btn-secondary btn-sm">
+          <Link href={usersHref({ user: user.id })} className="btn btn-secondary btn-sm">
             <ArrowLeftIcon size={14} />
             All users
           </Link>
@@ -78,7 +88,8 @@ export default async function UserDetailPage({
         </span>
       </div>
 
-      <div className="mt-5 grid gap-4 lg:grid-cols-2">
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-12">
+        <div className="grid min-w-0 gap-4 lg:col-span-7">
         <Panel id="user-account" title="Account">
           <Field label="Name">{orDash(user.name)}</Field>
           <Field label="Email">
@@ -153,6 +164,60 @@ export default async function UserDetailPage({
             <p className="py-3 text-ink-2">None recorded.</p>
           )}
         </Panel>
+        </div>
+
+        <div className="min-w-0 lg:col-span-5">
+      {grant ? (
+        <p
+          className={`mb-4 text-small ${grantCode === "ok" ? "text-success-ink" : "text-danger"}`}
+          role={grantCode === "ok" ? "status" : "alert"}
+        >
+          {grant}
+        </p>
+      ) : null}
+
+      {!user.is_anonymous ? (
+        <form action={grantPremium} className="card space-y-4 p-6">
+          <h2 className="font-heading text-[19px] text-ink">Grant premium</h2>
+          <p className="text-small text-ink-2">
+            Gives this person monthly or yearly Premium without a bKash payment.
+            It uses the same dates a paid plan would.
+          </p>
+          <input type="hidden" name="user_id" value={user.id} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="grant-period" className="label-micro block">
+                Period
+              </label>
+              <select id="grant-period" name="period" className="field mt-2" defaultValue="monthly">
+                <option value="monthly">Monthly</option>
+                <option value="yearly">Yearly</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="grant-reason" className="label-micro block">
+                Reason
+              </label>
+              <input
+                id="grant-reason"
+                name="reason"
+                required
+                maxLength={160}
+                placeholder="Support, or a free period"
+                className="field mt-2"
+              />
+            </div>
+          </div>
+          <button type="submit" className="btn btn-primary">
+            Grant premium
+          </button>
+        </form>
+      ) : (
+        <p className="card p-6 text-small text-ink-2">
+          An anonymous account cannot be granted Premium. They need a Google sign-in first.
+        </p>
+      )}
+        </div>
       </div>
     </div>
   );

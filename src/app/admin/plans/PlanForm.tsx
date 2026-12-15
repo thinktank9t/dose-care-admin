@@ -118,7 +118,7 @@ export function PlanForm({
     <section
       id="plan-form"
       aria-labelledby="plan-form-heading"
-      className="card mt-6 p-6"
+      className="card p-6"
       data-testid="plan-form"
       data-mode={mode}
       data-plan={mode === "edit" ? plan?.period : undefined}
@@ -323,7 +323,7 @@ function PlanFields({
     <>
       <input type="hidden" name="mode" value={mode} />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4">
         <div>
           <label htmlFor="plan-period" className="label-micro block">
             Period
@@ -487,7 +487,7 @@ function PlanFields({
           <span className="label-micro block">Offered</span>
           <label
             htmlFor="plan-is-active"
-            className="mt-2 flex h-[52px] items-center gap-2.5 text-[15px] text-ink"
+            className="mt-2 flex items-start gap-2.5 text-[14px] text-ink"
           >
             <input
               id="plan-is-active"
@@ -495,7 +495,7 @@ function PlanFields({
               type="checkbox"
               checked={isActive}
               onChange={(e) => setIsActive(e.target.checked)}
-              className="h-5 w-5 rounded accent-accent"
+              className="mt-0.5 h-5 w-5 shrink-0 rounded accent-accent"
               data-testid="plan-is-active"
             />
             Claims may be approved at this price

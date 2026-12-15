@@ -16,7 +16,7 @@ import { Sparkle } from "@/components/icons";
  */
 const FAMILIES = {
   warn: "bg-warn-soft text-warn",
-  accent: "bg-accent-soft text-accent-ink",
+  accent: "bg-success-soft text-success-ink",
   danger: "bg-danger-soft text-danger",
   neutral: "bg-bg-alt/70 text-ink-2",
 } as const;
