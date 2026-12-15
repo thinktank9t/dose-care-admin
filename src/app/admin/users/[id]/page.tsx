@@ -68,12 +68,12 @@ export default async function UserDetailPage({
   const left = daysUntil(user.premium_until);
 
   return (
-    <div className="container-wide py-12">
+    <div className="container-wide py-8">
       <PageHeader
         title={user.name ?? "Unnamed user"}
         subtitle="The row exactly as stored. Status is derived from plan and premium_until together, so check both before acting on it."
         action={
-          <Link href={usersHref({})} className="btn btn-secondary btn-sm">
+          <Link href={usersHref({ user: user.id })} className="btn btn-secondary btn-sm">
             <ArrowLeftIcon size={14} />
             All users
           </Link>
@@ -88,7 +88,8 @@ export default async function UserDetailPage({
         </span>
       </div>
 
-      <div className="mt-5 grid gap-4 lg:grid-cols-2">
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-12">
+        <div className="grid min-w-0 gap-4 lg:col-span-7">
         <Panel id="user-account" title="Account">
           <Field label="Name">{orDash(user.name)}</Field>
           <Field label="Email">
@@ -163,11 +164,12 @@ export default async function UserDetailPage({
             <p className="py-3 text-ink-2">None recorded.</p>
           )}
         </Panel>
-      </div>
+        </div>
 
+        <div className="min-w-0 lg:col-span-5">
       {grant ? (
         <p
-          className={`mt-6 text-small ${grantCode === "ok" ? "text-accent-ink" : "text-danger"}`}
+          className={`mb-4 text-small ${grantCode === "ok" ? "text-success-ink" : "text-danger"}`}
           role={grantCode === "ok" ? "status" : "alert"}
         >
           {grant}
@@ -175,7 +177,7 @@ export default async function UserDetailPage({
       ) : null}
 
       {!user.is_anonymous ? (
-        <form action={grantPremium} className="card mt-6 max-w-xl space-y-4 p-6">
+        <form action={grantPremium} className="card space-y-4 p-6">
           <h2 className="font-heading text-[19px] text-ink">Grant premium</h2>
           <p className="text-small text-ink-2">
             Gives this person monthly or yearly Premium without a bKash payment.
@@ -210,7 +212,13 @@ export default async function UserDetailPage({
             Grant premium
           </button>
         </form>
-      ) : null}
+      ) : (
+        <p className="card p-6 text-small text-ink-2">
+          An anonymous account cannot be granted Premium. They need a Google sign-in first.
+        </p>
+      )}
+        </div>
+      </div>
     </div>
   );
 }

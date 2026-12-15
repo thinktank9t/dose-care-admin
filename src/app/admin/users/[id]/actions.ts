@@ -19,7 +19,7 @@ export async function grantPremium(formData: FormData): Promise<void> {
   const period = String(formData.get("period") ?? "");
   const reason = String(formData.get("reason") ?? "").trim().slice(0, 160);
   const back = (code: string): never => {
-    redirect(`/admin/users/${id}?grant=${code}`);
+    redirect(grantReturn(String(formData.get("next") ?? ""), id, code));
   };
 
   if (!gate.ok || !hasServiceKey()) redirect("/sign-in?next=/admin/users");
@@ -46,4 +46,30 @@ export async function grantPremium(formData: FormData): Promise<void> {
   revalidatePath("/admin/users");
   revalidatePath("/admin");
   back("ok");
+}
+
+/**
+ * Quick grant stays on the users list. The full-profile form sends no `next`
+ * and returns to the record. Only an in-app users path is accepted.
+ */
+function grantReturn(next: string, id: string, code: string): string {
+  const fallback = `/admin/users/${id}?grant=${code}`;
+  if (
+    !next.startsWith("/admin/users") ||
+    next.startsWith("//") ||
+    next.includes("\\") ||
+    next.includes("://")
+  ) {
+    return fallback;
+  }
+
+  const qIndex = next.indexOf("?");
+  const path = qIndex === -1 ? next : next.slice(0, qIndex);
+  if (path !== "/admin/users") return fallback;
+
+  const params = new URLSearchParams(qIndex === -1 ? "" : next.slice(qIndex + 1));
+  params.set("grant", code);
+  if (path === "/admin/users") params.set("user", id);
+  const qs = params.toString();
+  return qs ? `${path}?${qs}` : path;
 }

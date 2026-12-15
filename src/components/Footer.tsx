@@ -17,7 +17,7 @@ export function Footer() {
 
   return (
     <footer className="border-t border-line">
-      <div className="container-wide flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-8 py-4">
         <p className="text-small text-ink-3">
           © {year} Dose Care. All rights reserved.
         </p>

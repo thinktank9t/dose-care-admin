@@ -50,29 +50,20 @@ export default async function PlansPage({
   const missing = editing !== "" && target === undefined;
 
   return (
-    <div className="container-wide py-12">
+    <div className="container-wide py-8">
       <PageHeader
         title="Plans"
-        subtitle="What the client offers and what it charges. Amounts here are what a claim is settled against, so a mismatch with the bKash statement starts in this table."
-        action={
-          // Secondary, not primary: the form's own submit is the one
-          // `.btn-primary` on this view. This link only scrolls to it, and
-          // dropping `?edit=` is what puts it back in add mode.
-          <Link href={`${BASE}#plan-form`} className="btn btn-secondary btn-sm">
-            Add a plan
-            {/* Dropping `?edit=` is still a server roundtrip on a dynamic
-                route, and it changes no route segment — so without this the
-                click is silent. */}
-            <NavLoader />
-          </Link>
-        }
+        subtitle="Manage active billing periods on the left and create new tiers on the right."
       />
 
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-12">
+      <div className="flex min-w-0 flex-col gap-6 lg:col-span-7">
       <TableCard
-        minWidth={820}
+        minWidth={0}
+        flush
         empty={
           plans.length === 0 ? (
-            <Empty>No plan is configured. Add one below.</Empty>
+            <Empty>No plan is configured. Add one on the right.</Empty>
           ) : undefined
         }
       >
@@ -80,9 +71,8 @@ export default async function PlansPage({
           <tr>
             <Th>Period</Th>
             <Th>Price</Th>
-            <Th>Duration</Th>
-            <Th>Offered</Th>
-            <Th align="right">Subscribers now</Th>
+            <Th>Status</Th>
+            <Th align="right">Subs</Th>
             <Th align="right">Edit</Th>
           </tr>
         </thead>
@@ -98,16 +88,13 @@ export default async function PlansPage({
                 <span className="font-medium text-ink capitalize">
                   {plan.period}
                 </span>
+                <p className="text-small text-ink-2">{formatDuration(plan.duration)}</p>
               </Td>
-              {/* Money always through formatBdt, Latin digits, no decimals. */}
               <Td>
                 <span className="font-heading text-[18px] text-ink">
                   {formatBdt(plan.amount)}
                 </span>
               </Td>
-              {/* Postgres prints an interval in its own abbreviations — "1 mon"
-                  — which is not how an operator reads a subscription length. */}
-              <Td className="text-ink-2">{formatDuration(plan.duration)}</Td>
               <Td>
                 <StatusPill status={plan.is_active ? "active" : "none"} />
               </Td>
@@ -129,32 +116,29 @@ export default async function PlansPage({
         </tbody>
       </TableCard>
 
-      {/* Rows are ordered by amount, so a cheaper long plan sorts above a
-          dearer short one — the note explains why the table has no stable id
-          to order by instead, and what that costs. */}
-      <div className="mt-5 max-w-xl rounded-2xl bg-bg-alt/70 p-4">
-        <p className="label-micro">Note</p>
+      <div className="rounded-2xl bg-bg-alt/70 p-4">
+        <p className="label-micro">Pricing and retirement rule</p>
         <p className="mt-2 text-small text-ink-2">
-          Plan rows are keyed by <span className="font-mono">period</span> and
-          have no surrogate id, so a price change edits the row in place — past
-          transactions keep whatever amount they were charged, not whatever
-          this table says today. For the same reason a period cannot be renamed
-          and a plan cannot be deleted: subscribers reference it by name.
-          Retiring one is <span className="font-mono">Offered</span> → off.
+          Plans are keyed by period name and cannot be renamed or deleted once
+          subscribers reference them. Switch Offered off to retire a plan. A
+          price change edits the row in place — past transactions keep the
+          amount they were charged.
         </p>
       </div>
 
       {missing ? (
         <p
           role="status"
-          className="mt-6 max-w-[80ch] rounded-2xl bg-warn-soft p-4 text-small text-warn"
+          className="rounded-2xl bg-warn-soft p-4 text-small text-warn"
           data-testid="plan-edit-missing"
         >
           No plan is keyed <span className="font-mono">{editing}</span>, so
-          there is nothing to edit. The add form is below.
+          there is nothing to edit. The form on the right is ready to add one.
         </p>
       ) : null}
+      </div>
 
+      <div className="min-w-0 lg:col-span-5">
       <PlanForm
         mode={target ? "edit" : "create"}
         plan={target}
@@ -162,6 +146,8 @@ export default async function PlansPage({
         subscribers={target ? (activeByPeriod[target.period] ?? 0) : 0}
         claimsByAmount={claimsByAmount}
       />
+      </div>
+      </div>
     </div>
   );
 }

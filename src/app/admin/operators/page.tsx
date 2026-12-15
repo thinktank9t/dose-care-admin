@@ -35,7 +35,7 @@ export default async function OperatorsPage({
   const operators = await listOperators();
 
   return (
-    <div className="container-wide py-12">
+    <div className="container-wide py-8">
       <PageHeader
         title="Operators"
         subtitle="People who can sign in here. An operator is not an app account, and adding one does not create a patient."
@@ -52,9 +52,11 @@ export default async function OperatorsPage({
         </p>
       ) : null}
 
-      <div className="mt-8">
+      <div className="mt-8 grid items-start gap-6 lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-7">
         <TableCard
-          minWidth={760}
+          minWidth={0}
+          flush
           empty={
             operators.length === 0 ? (
               <Empty>No operators yet. Add the first one below.</Empty>
@@ -99,9 +101,9 @@ export default async function OperatorsPage({
             })}
           </tbody>
         </TableCard>
-      </div>
+        </div>
 
-      <form action={addOperator} className="card mt-8 max-w-md space-y-3 p-6">
+      <form action={addOperator} className="card min-w-0 space-y-3 p-6 lg:col-span-5">
         <h2 className="text-[20px]">Add an operator</h2>
         <div>
           <label htmlFor="operator-email" className="label-micro block">
@@ -140,6 +142,7 @@ export default async function OperatorsPage({
           Add operator
         </button>
       </form>
+      </div>
     </div>
   );
 }

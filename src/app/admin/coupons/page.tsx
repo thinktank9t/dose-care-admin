@@ -39,7 +39,7 @@ export default async function CouponsPage({
   const [coupons, redemptions] = await Promise.all([listCoupons(), listRedemptions()]);
 
   return (
-    <div className="container-wide py-12">
+    <div className="container-wide py-8">
       <PageHeader
         title="Coupons"
         subtitle="A lower price for everyone, a code anyone can use, or a code for specific people. 100% off activates Premium with no bKash payment. The plan price itself stays where it is."
@@ -56,9 +56,11 @@ export default async function CouponsPage({
         </p>
       ) : null}
 
-      <div className="mt-8">
+      <div className="mt-8 grid items-start gap-6 lg:grid-cols-12">
+        <div className="flex min-w-0 flex-col gap-6 lg:col-span-7">
         <TableCard
-          minWidth={860}
+          minWidth={0}
+          flush
           empty={coupons.length === 0 ? <Empty>No coupons yet. Add one below.</Empty> : undefined}
         >
           <thead>
@@ -108,9 +110,43 @@ export default async function CouponsPage({
             ))}
           </tbody>
         </TableCard>
-      </div>
 
-      <form action={createCoupon} className="card mt-8 max-w-xl space-y-4 p-6">
+        <div>
+          <h2 className="font-heading text-[19px] text-ink">Recent redemptions</h2>
+          <div className="mt-4">
+            <TableCard
+              minWidth={0}
+              flush
+              empty={
+                redemptions.length === 0 ? <Empty>No one has used a coupon yet.</Empty> : undefined
+              }
+            >
+              <thead>
+                <tr>
+                  <Th>When</Th>
+                  <Th>User</Th>
+                  <Th>Plan</Th>
+                  <Th>Due</Th>
+                  <Th>Status</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {redemptions.map((row) => (
+                  <Tr key={row.id}>
+                    <Td>{formatDateTime(row.redeemed_at ?? row.created_at)}</Td>
+                    <Td className="font-mono text-[12px]">{row.user_id}</Td>
+                    <Td className="capitalize">{row.plan_period}</Td>
+                    <Td>{formatBdt(Number(row.amount_due))}</Td>
+                    <Td>{row.status}</Td>
+                  </Tr>
+                ))}
+              </tbody>
+            </TableCard>
+          </div>
+        </div>
+        </div>
+
+      <form action={createCoupon} className="card min-w-0 space-y-4 p-6 lg:col-span-5">
         <h2 className="font-heading text-[19px] text-ink">Add a coupon</h2>
         <p className="text-small text-ink-2">
           Leave the code empty to discount every signed-in person automatically.
@@ -191,38 +227,6 @@ export default async function CouponsPage({
           Save coupon
         </button>
       </form>
-
-      <div className="mt-8">
-        <h2 className="font-heading text-[19px] text-ink">Recent redemptions</h2>
-        <div className="mt-4">
-          <TableCard
-            minWidth={760}
-            empty={
-              redemptions.length === 0 ? <Empty>No one has used a coupon yet.</Empty> : undefined
-            }
-          >
-            <thead>
-              <tr>
-                <Th>When</Th>
-                <Th>User</Th>
-                <Th>Plan</Th>
-                <Th>Due</Th>
-                <Th>Status</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {redemptions.map((row) => (
-                <Tr key={row.id}>
-                  <Td>{formatDateTime(row.redeemed_at ?? row.created_at)}</Td>
-                  <Td className="font-mono text-[12px]">{row.user_id}</Td>
-                  <Td className="capitalize">{row.plan_period}</Td>
-                  <Td>{formatBdt(Number(row.amount_due))}</Td>
-                  <Td>{row.status}</Td>
-                </Tr>
-              ))}
-            </tbody>
-          </TableCard>
-        </div>
       </div>
     </div>
   );

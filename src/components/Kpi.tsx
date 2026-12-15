@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { ArrowDownIcon, ArrowUpIcon } from "@/components/icons";
+import { ArrowDownIcon, ArrowUpIcon, ReceiptIcon, Sparkle, UsersIcon } from "@/components/icons";
 
 /**
  * KPI tiles. Four max, per the guidelines, and one hero figure per view at
@@ -28,19 +28,41 @@ export type Kpi = {
   deltaNote?: string;
   hint?: string;
   href?: string;
+  /** Icon chip. Pending work is warn, a healthy count is success. */
+  tone?: "warn" | "success" | "accent" | "neutral" | "danger";
 };
 
+const TONE = {
+  warn: { chip: "bg-warn-soft text-warn", Icon: ReceiptIcon },
+  success: { chip: "bg-success-soft text-success-ink", Icon: Sparkle },
+  accent: { chip: "bg-[#dad6fe] text-[#2f2d4c]", Icon: UsersIcon },
+  neutral: { chip: "bg-bg-alt text-ink-2", Icon: UsersIcon },
+  danger: { chip: "bg-danger-soft text-danger", Icon: ReceiptIcon },
+} as const;
+
 function TileBody({ kpi }: { kpi: Kpi }) {
+  const tone = kpi.tone ? TONE[kpi.tone] : null;
+  const Icon = tone?.Icon;
   return (
     <>
-      <p className="label-micro">{kpi.label}</p>
-      <p className="mt-2 font-heading text-[32px] leading-none text-ink">
-        {kpi.value}
-      </p>
+      <div className="flex items-center justify-between gap-2">
+        <p className="label-micro">{kpi.label}</p>
+        {tone && Icon ? (
+          <span className={`inline-flex h-8 w-8 items-center justify-center rounded-full ${tone.chip}`}>
+            <Icon size={16} />
+          </span>
+        ) : null}
+      </div>
+      <div className="mt-3 flex items-baseline justify-between gap-2">
+        <p className="font-heading text-[32px] leading-none font-extrabold text-ink tabular-nums">
+          {kpi.value}
+        </p>
+        {kpi.hint ? <p className="text-small text-ink-2">{kpi.hint}</p> : null}
+      </div>
       {kpi.delta ? (
         <p
           className={`mt-2 flex items-center gap-1 text-small ${
-            kpi.good ? "text-accent-ink" : "text-danger"
+            kpi.good ? "text-success-ink" : "text-danger"
           }`}
         >
           {kpi.good ? <ArrowUpIcon size={12} /> : <ArrowDownIcon size={12} />}
@@ -49,8 +71,6 @@ function TileBody({ kpi }: { kpi: Kpi }) {
             <span className="text-ink-3">{kpi.deltaNote}</span>
           ) : null}
         </p>
-      ) : kpi.hint ? (
-        <p className="mt-2 text-small text-ink-2">{kpi.hint}</p>
       ) : null}
     </>
   );
@@ -63,7 +83,7 @@ export function KpiTile({ kpi }: { kpi: Kpi }) {
     return (
       <Link
         href={kpi.href}
-        className="card block p-5 transition-colors hover:bg-bg-alt/30"
+        className="card block p-5 transition-colors hover:border-accent/40"
         data-testid={`kpi-${kpi.key}`}
       >
         <TileBody kpi={kpi} />
