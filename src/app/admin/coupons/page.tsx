@@ -5,7 +5,7 @@ import { CouponPeople } from "@/app/admin/coupons/CouponPeople";
 import { Forbidden, MissingServiceKey } from "@/components/Forbidden";
 import { PageHeader } from "@/components/PageHeader";
 import { StatusPill } from "@/components/StatusPill";
-import { Empty, TableCard, Td, Th, Tr } from "@/components/Table";
+import { Empty, Identity, TableCard, Td, Th, Tr } from "@/components/Table";
 import { requireAdmin } from "@/lib/auth";
 import { listCoupons, listRedemptions } from "@/lib/db/coupons";
 import { formatBdt, formatDateTime } from "@/lib/format";
@@ -134,7 +134,12 @@ export default async function CouponsPage({
                 {redemptions.map((row) => (
                   <Tr key={row.id}>
                     <Td>{formatDateTime(row.redeemed_at ?? row.created_at)}</Td>
-                    <Td className="font-mono text-[12px]">{row.user_id}</Td>
+                    <Td>
+                      <Identity
+                        primary={row.user_name || row.user_email || "Unnamed"}
+                        secondary={row.user_name && row.user_email ? row.user_email : undefined}
+                      />
+                    </Td>
                     <Td className="capitalize">{row.plan_period}</Td>
                     <Td>{formatBdt(Number(row.amount_due))}</Td>
                     <Td>{row.status}</Td>
