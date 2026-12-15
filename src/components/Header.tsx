@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { signOut } from "@/app/auth-actions";
-import { Sparkle, SignOutIcon } from "@/components/icons";
+import { SignOutIcon } from "@/components/icons";
 
 /**
  * The 64px sticky bar, carrying the brand mark and the signed-in operator.
@@ -25,9 +25,13 @@ export function Header({ email }: { email?: string | null }) {
 
       <div className="flex h-16 items-center justify-between gap-4 px-6">
         <Link href="/admin" className="flex items-center gap-3 text-ink">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-white">
-            <Sparkle size={16} />
-          </span>
+          <img
+            src="/app-icon.png"
+            alt=""
+            width={32}
+            height={32}
+            className="h-8 w-8 rounded-lg"
+          />
           <span className="font-heading text-[18px] font-bold tracking-normal">
             Dose Care
           </span>

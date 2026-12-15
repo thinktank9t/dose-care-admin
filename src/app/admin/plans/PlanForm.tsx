@@ -35,6 +35,10 @@ import type { PlanRow } from "@/lib/db/types";
  * straight at the row that needs changing, and a refresh does not lose where
  * they were. A modal would have neither property.
  *
+ * A successful edit does not stay on this form. The action redirects to
+ * `/admin/plans?updated=<period>`, which drops `?edit=` and the page says the
+ * plan was updated. Adding a plan stays on this form.
+ *
  * What the form spends most of its code on is not the three fields. It is
  * telling the operator what the write will do to claims that are already open.
  * A plan row is the rule `resolve_pending_claim()` settles payments against,
@@ -101,10 +105,10 @@ export function PlanForm({
   // about to correct. The counter only goes up, so it clears the fields after
   // an add and never after a rejection.
   //
-  // In edit mode the key is the row's own values, so a successful save
-  // remounts against the revalidated row. That matters because Postgres
-  // normalises an interval on the way in: "12 months" comes back "1 year",
-  // and the form should show the stored truth rather than what was typed.
+  // In edit mode the key is the row's own values. Postgres normalises an
+  // interval on the way in ("12 months" comes back "1 year"), so if this
+  // editor is still open when the stored row changes, the fields show what
+  // was stored. A successful save leaves this form — the action redirects.
   const seed =
     mode === "create"
       ? `create:${state.status === "idle" ? 0 : state.saves}`

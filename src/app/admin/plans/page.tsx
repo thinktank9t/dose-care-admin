@@ -34,6 +34,10 @@ export default async function PlansPage({
   // state so the view is linkable and survives a refresh — the same reason the
   // payments page carries its record-a-payment prefill there.
   const editing = strParam(params.edit).toLowerCase();
+  // Set by a successful edit, which redirects here without `?edit=` so the
+  // editor is closed. The period is looked up in the list we just revalidated,
+  // so the message quotes the row as stored rather than a value from the URL.
+  const updatedPeriod = strParam(params.updated).toLowerCase();
 
   const [plans, activeByPeriod, claimsByAmount] = await Promise.all([
     listPlans(),
@@ -44,6 +48,9 @@ export default async function PlansPage({
   ]);
 
   const target = editing ? plans.find((p) => p.period === editing) : undefined;
+  const updatedPlan = updatedPeriod
+    ? plans.find((p) => p.period === updatedPeriod)
+    : undefined;
   // A period in the URL that matches nothing. The Edit links are built from
   // the rows, so this only happens to a hand-typed URL — but falling back to
   // the add form without a word would look like the link was broken.
@@ -55,6 +62,25 @@ export default async function PlansPage({
         title="Plans"
         subtitle="Manage active billing periods on the left and create new tiers on the right."
       />
+
+      {updatedPlan ? (
+        <p
+          role="status"
+          data-testid="plan-updated"
+          className={`mt-6 rounded-2xl p-4 text-small ${
+            updatedPlan.is_active
+              ? "bg-accent-soft text-accent-ink"
+              : "bg-warn-soft text-warn"
+          }`}
+        >
+          The <span className="capitalize">{updatedPlan.period}</span> plan was
+          updated. It is now {formatBdt(updatedPlan.amount)} for{" "}
+          {formatDuration(updatedPlan.duration)}.
+          {updatedPlan.is_active
+            ? " Claims at that amount can now be approved against it."
+            : " It is not offered, so no claim can be approved against it."}
+        </p>
+      ) : null}
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-12">
       <div className="flex min-w-0 flex-col gap-6 lg:col-span-7">
