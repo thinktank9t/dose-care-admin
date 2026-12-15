@@ -21,6 +21,8 @@ export type RedemptionRow = {
   id: string;
   coupon_id: string;
   user_id: string;
+  user_name: string | null;
+  user_email: string | null;
   plan_period: string;
   list_amount: number;
   discount_amount: number;
@@ -54,7 +56,30 @@ export async function listRedemptions(): Promise<RedemptionRow[]> {
     .order("created_at", { ascending: false })
     .limit(50);
   if (error) throw new Error(`listRedemptions: ${error.message}`);
-  return (data ?? []) as RedemptionRow[];
+  const rows = (data ?? []) as Omit<RedemptionRow, "user_name" | "user_email">[];
+  if (rows.length === 0) return [];
+
+  const ids = [...new Set(rows.map((row) => row.user_id))];
+  const { data: people, error: peopleError } = await db
+    .from("users")
+    .select("id,name,email")
+    .in("id", ids);
+  if (peopleError) throw new Error(`listRedemptions users: ${peopleError.message}`);
+
+  const byId = new Map(
+    ((people ?? []) as { id: string; name: string | null; email: string | null }[]).map(
+      (person) => [person.id, person],
+    ),
+  );
+
+  return rows.map((row) => {
+    const person = byId.get(row.user_id);
+    return {
+      ...row,
+      user_name: person?.name ?? null,
+      user_email: person?.email ?? null,
+    };
+  });
 }
 
 export async function couponUserIds(couponId: string): Promise<string[]> {
