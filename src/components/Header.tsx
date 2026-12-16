@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { signOut } from "@/app/auth-actions";
-import { Sparkle, SignOutIcon } from "@/components/icons";
+import { SignOutIcon } from "@/components/icons";
 
 /**
  * The 64px sticky bar, carrying the brand mark and the signed-in operator.
@@ -15,7 +15,7 @@ import { Sparkle, SignOutIcon } from "@/components/icons";
  */
 export function Header({ email }: { email?: string | null }) {
   return (
-    <header className="sticky top-0 z-20 h-16 border-b border-line bg-bg/90 backdrop-blur">
+    <header className="sticky top-0 z-20 h-16 border-b border-line bg-surface">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:rounded-full focus:bg-surface focus:px-4 focus:py-2 focus:text-small focus:text-accent-ink"
@@ -23,16 +23,21 @@ export function Header({ email }: { email?: string | null }) {
         Skip to content
       </a>
 
-      <div className="container-wide flex h-16 items-center justify-between gap-4">
-        <Link
-          href="/admin"
-          className="flex items-center gap-2 text-ink transition-colors hover:text-accent-ink"
-        >
-          <Sparkle size={16} className="text-accent" />
-          <span className="font-heading text-[19px] tracking-[-0.3px]">
+      <div className="flex h-16 items-center justify-between gap-4 px-6">
+        <Link href="/admin" className="flex items-center gap-3 text-ink">
+          <img
+            src="/app-icon.png"
+            alt=""
+            width={32}
+            height={32}
+            className="h-8 w-8 rounded-lg"
+          />
+          <span className="font-heading text-[18px] font-bold tracking-normal">
             Dose Care
           </span>
-          <span className="label-micro mt-px hidden sm:block">Admin</span>
+          <span className="hidden rounded-full bg-[#dad6fe] px-2 py-0.5 text-[11px] font-bold tracking-[0.6px] text-[#2f2d4c] sm:inline">
+            ADMIN
+          </span>
         </Link>
 
         {email ? (

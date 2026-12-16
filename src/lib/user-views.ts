@@ -70,7 +70,8 @@ export function userStateTiles(counts: UserCounts): Kpi[] {
       key: "total",
       label: "Total users",
       value: formatCount(counts.all),
-      hint: plural(counts.free, "on free", "on free"),
+      hint: plural(counts.free, "free", "free"),
+      tone: "accent",
     },
     {
       key: "premium",
@@ -81,13 +82,15 @@ export function userStateTiles(counts: UserCounts): Kpi[] {
           ? `${Math.round((counts.premium / counts.all) * 100)}% of all users`
           : undefined,
       href: usersHref({ status: "premium" }),
+      tone: "success",
     },
     {
       key: "expiring",
       label: EXPIRING_LABEL,
       value: formatCount(counts.expiring),
-      hint: counts.expiring === 0 ? "No renewals due" : "Worth a reminder",
+      hint: counts.expiring === 0 ? "Nothing due" : "Worth a reminder",
       href: usersHref({ status: "expiring" }),
+      tone: "neutral",
     },
   ];
 }
