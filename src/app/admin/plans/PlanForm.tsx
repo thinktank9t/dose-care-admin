@@ -35,6 +35,10 @@ import type { PlanRow } from "@/lib/db/types";
  * straight at the row that needs changing, and a refresh does not lose where
  * they were. A modal would have neither property.
  *
+ * A successful edit does not stay on this form. The action redirects to
+ * `/admin/plans?updated=<period>`, which drops `?edit=` and the page says the
+ * plan was updated. Adding a plan stays on this form.
+ *
  * What the form spends most of its code on is not the three fields. It is
  * telling the operator what the write will do to claims that are already open.
  * A plan row is the rule `resolve_pending_claim()` settles payments against,
@@ -101,10 +105,10 @@ export function PlanForm({
   // about to correct. The counter only goes up, so it clears the fields after
   // an add and never after a rejection.
   //
-  // In edit mode the key is the row's own values, so a successful save
-  // remounts against the revalidated row. That matters because Postgres
-  // normalises an interval on the way in: "12 months" comes back "1 year",
-  // and the form should show the stored truth rather than what was typed.
+  // In edit mode the key is the row's own values. Postgres normalises an
+  // interval on the way in ("12 months" comes back "1 year"), so if this
+  // editor is still open when the stored row changes, the fields show what
+  // was stored. A successful save leaves this form — the action redirects.
   const seed =
     mode === "create"
       ? `create:${state.status === "idle" ? 0 : state.saves}`
@@ -114,7 +118,7 @@ export function PlanForm({
     <section
       id="plan-form"
       aria-labelledby="plan-form-heading"
-      className="card mt-6 p-6"
+      className="card p-6"
       data-testid="plan-form"
       data-mode={mode}
       data-plan={mode === "edit" ? plan?.period : undefined}
@@ -319,7 +323,7 @@ function PlanFields({
     <>
       <input type="hidden" name="mode" value={mode} />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4">
         <div>
           <label htmlFor="plan-period" className="label-micro block">
             Period
@@ -483,7 +487,7 @@ function PlanFields({
           <span className="label-micro block">Offered</span>
           <label
             htmlFor="plan-is-active"
-            className="mt-2 flex h-[52px] items-center gap-2.5 text-[15px] text-ink"
+            className="mt-2 flex items-start gap-2.5 text-[14px] text-ink"
           >
             <input
               id="plan-is-active"
@@ -491,7 +495,7 @@ function PlanFields({
               type="checkbox"
               checked={isActive}
               onChange={(e) => setIsActive(e.target.checked)}
-              className="h-5 w-5 rounded accent-accent"
+              className="mt-0.5 h-5 w-5 shrink-0 rounded accent-accent"
               data-testid="plan-is-active"
             />
             Claims may be approved at this price

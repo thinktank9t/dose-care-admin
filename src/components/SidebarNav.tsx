@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { GridIcon, KeyIcon, ReceiptIcon, TagIcon, UsersIcon } from "@/components/icons";
+import { GridIcon, KeyIcon, ReceiptIcon, TagIcon, TicketIcon, UsersIcon } from "@/components/icons";
 
 /**
  * Dashboard navigation. The active treatment reuses the filter-pill logic
@@ -23,6 +23,7 @@ const ITEMS = [
   { href: "/admin/payments", label: "Payments", Icon: ReceiptIcon },
   { href: "/admin/users", label: "Users", Icon: UsersIcon },
   { href: "/admin/plans", label: "Plans", Icon: TagIcon },
+  { href: "/admin/coupons", label: "Coupons", Icon: TicketIcon },
   { href: "/admin/operators", label: "Operators", Icon: KeyIcon },
 ] as const;
 
@@ -33,26 +34,34 @@ function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function SidebarNav() {
+export function SidebarNav({ pendingPayments = 0 }: { pendingPayments?: number }) {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Dashboard sections" className="space-y-1 px-3">
+    <nav aria-label="Dashboard sections" className="flex flex-col gap-1 px-3">
       {ITEMS.map(({ href, label, Icon }) => {
         const active = isActive(pathname, href);
+        const showBadge = href === "/admin/payments" && pendingPayments > 0;
         return (
           <Link
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={`flex items-center gap-2.5 rounded-full px-4 py-2.5 text-[14px] font-medium whitespace-nowrap transition-colors ${
+            className={`flex items-center justify-between gap-2 rounded-lg px-3.5 py-2.5 text-[14px] font-medium whitespace-nowrap transition-colors ${
               active
-                ? "bg-accent-soft text-accent-ink"
-                : "text-ink-2 hover:text-ink"
+                ? "bg-accent text-white shadow-sm"
+                : "text-ink-2 hover:bg-surface hover:text-ink"
             }`}
           >
-            <Icon size={16} />
-            {label}
+            <span className="flex items-center gap-3">
+              <Icon size={18} />
+              {label}
+            </span>
+            {showBadge ? (
+              <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-warn-soft px-1.5 text-[11px] font-bold text-warn tabular-nums">
+                {pendingPayments}
+              </span>
+            ) : null}
           </Link>
         );
       })}
@@ -75,9 +84,9 @@ export function SidebarNavMobile() {
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={`pill h-9 shrink-0 px-4 text-[13px] ${
+            className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-lg px-3 text-[13px] font-medium ${
               active
-                ? "bg-accent-soft text-accent-ink"
+                ? "bg-accent text-white"
                 : "border border-line bg-surface text-ink-2"
             }`}
           >

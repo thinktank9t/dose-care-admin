@@ -36,11 +36,14 @@ export function RecordTransactionForm({
   defaultTrxId,
   defaultAmount,
   planAmounts,
+  embedded = false,
 }: {
   defaultTrxId?: string;
   defaultAmount?: string;
   /** Active plan prices. An amount outside this set is auto-rejected. */
   planAmounts: number[];
+  /** Sits inside the payment detail comparison instead of its own card. */
+  embedded?: boolean;
 }) {
   const [state, action, pending] = useActionState<RecordState, FormData>(
     recordTransactionAction,
@@ -61,17 +64,13 @@ export function RecordTransactionForm({
     <section
       id="record-transaction"
       aria-labelledby="record-transaction-heading"
-      className="card mt-6 p-6"
+      className={embedded ? "" : "card p-5"}
     >
-      <h2 id="record-transaction-heading" className="font-heading text-[19px] text-ink">
-        Record a payment by hand
+      <h2 id="record-transaction-heading" className="font-heading text-[18px] text-ink">
+        Record payment by hand
       </h2>
-      <p className="mt-1 max-w-[70ch] text-ink-2">
-        Use this only when the money is in the bKash statement but the payment
-        app never forwarded the message — a phone that was off or out of
-        credit. It writes the same row the app would have written, so the
-        claim quoting this id stops reading{" "}
-        <span className="text-danger">No payment found</span>.
+      <p className="mt-1 text-small text-ink-2">
+        Enter a verified bKash statement row when the SMS forwarder missed it.
       </p>
 
       <form action={action} aria-busy={pending} className="mt-5">
@@ -210,7 +209,7 @@ function RecordFields({
 
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="trx_id" className="label-micro block">
             Transaction id
@@ -321,7 +320,7 @@ function RecordFields({
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           placeholder="You have received Tk 500.00 from 01XXXXXXXXX. Ref 1. Fee Tk 0.00. Balance Tk 1,234.00. TrxID HSNDJDKSB at 05/10/2026 10:31"
-          className="field mt-2 font-mono text-[13px]"
+          className="field mt-2 h-auto! min-h-24 py-2 font-mono text-[13px]"
           data-testid="record-raw-message"
         />
         <p className="mt-1 text-small text-ink-3">
@@ -340,7 +339,7 @@ function RecordFields({
           // `disabled` alone is silent to someone who cannot see the greyed
           // button, so say why it is off.
           aria-describedby={blocked ? "record-submit-blocked" : undefined}
-          className="btn btn-primary"
+          className="btn btn-primary w-full"
           data-testid="record-submit"
         >
           {pending ? <Spinner size={15} /> : null}

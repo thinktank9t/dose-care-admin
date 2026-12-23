@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 
 import { Forbidden, MissingServiceKey } from "@/components/Forbidden";
@@ -85,30 +86,38 @@ export default async function OverviewPage() {
       key: "pending",
       label: "Payments pending",
       value: formatCount(paymentsPending),
-      hint:
-        paymentsPending === 0
-          ? "Queue is clear"
-          : "Someone has paid and is waiting",
+      hint: paymentsPending === 0 ? "Queue is clear" : "Awaiting match",
       href: "/admin/payments",
+      tone: paymentsPending > 0 ? "warn" : "neutral",
     },
     ...userStateTiles(counts),
   ];
 
   return (
-    <div className="container-wide py-12">
+    <div className="container-wide py-8">
       <PageHeader
         title="Overview"
-        subtitle="What is paying right now, what is about to lapse, and who signed up lately. Every figure here links to the table it came from."
+        subtitle="Action queue, subscriber health, and active plans at a glance."
+        action={
+          paymentsPending > 0 ? (
+            <Link href="/admin/payments" className="btn btn-primary">
+              Review {paymentsPending} pending {paymentsPending === 1 ? "payment" : "payments"}
+            </Link>
+          ) : null
+        }
       />
 
       <KpiGrid heading="At a glance" id="overview-kpis" tiles={tiles} />
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        <RecentSignupsCard rows={recentRows} newSignups={newSignups} />
-        <ExpiringCard rows={expiringRows} />
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-7">
+          <RecentSignupsCard rows={recentRows} newSignups={newSignups} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-6 lg:col-span-5">
+          <PlansStrip plans={plans} activeByPeriod={activeByPeriod} />
+          <ExpiringCard rows={expiringRows} />
+        </div>
       </div>
-
-      <PlansStrip plans={plans} activeByPeriod={activeByPeriod} />
     </div>
   );
 }
@@ -243,8 +252,9 @@ function PlansStrip({
       // One link in the header rather than an "Open" button per row: every
       // row pointed at the same page, so the column was five copies of one
       // link wearing a "Detail" heading.
-      action={{ href: "/admin/plans", label: "All plans" }}
-      minWidth={520}
+      action={{ href: "/admin/plans", label: "Manage plans" }}
+      minWidth={320}
+      flush
       empty={plans.length === 0 ? <Empty>No plan is configured.</Empty> : undefined}
     >
       <thead>

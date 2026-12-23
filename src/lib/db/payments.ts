@@ -165,6 +165,59 @@ export async function countPendingPayments(): Promise<PaymentCounts> {
   };
 }
 
+export type PriorClaim = Pick<PendingClaimRow, "id" | "status" | "created_at" | "resolved_at">;
+
+const CLAIM_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** One claim, the person who sent it, the bKash row for that id, and their other claims. */
+export async function getPendingPayment(id: string): Promise<{
+  payment: PendingPayment;
+  prior: PriorClaim[];
+} | null> {
+  if (!CLAIM_ID.test(id)) return null;
+  const db = adminDb();
+  const { data, error } = await db
+    .from("pending_claims")
+    .select(CLAIM_COLUMNS)
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error(`getPendingPayment: ${error.message}`);
+  if (!data) return null;
+
+  const claim = data as unknown as PendingClaimRow;
+  const [userRes, txRes, priorRes] = await Promise.all([
+    db
+      .from("users")
+      .select("id,name,email,is_anonymous,plan,premium_until")
+      .eq("id", claim.user_id)
+      .maybeSingle(),
+    db
+      .from("transactions")
+      .select("trx_id,amount,sender,occurred_at,received_at,claimed_by,claimed_at")
+      .eq("trx_id", claim.trx_id)
+      .maybeSingle(),
+    db
+      .from("pending_claims")
+      .select("id,status,created_at,resolved_at")
+      .eq("user_id", claim.user_id)
+      .neq("id", claim.id)
+      .order("created_at", { ascending: false })
+      .limit(5),
+  ]);
+  if (userRes.error) throw new Error(`getPendingPayment user: ${userRes.error.message}`);
+  if (txRes.error) throw new Error(`getPendingPayment transaction: ${txRes.error.message}`);
+  if (priorRes.error) throw new Error(`getPendingPayment prior: ${priorRes.error.message}`);
+
+  return {
+    payment: {
+      claim,
+      user: (userRes.data as unknown as PayingUser | null) ?? null,
+      transaction: (txRes.data as unknown as TransactionRow | null) ?? null,
+    },
+    prior: (priorRes.data ?? []) as unknown as PriorClaim[],
+  };
+}
+
 /** Just the pending count, for the overview tile. */
 export async function countPaymentsAwaitingReview(): Promise<number> {
   const db = adminDb();

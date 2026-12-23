@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect, RedirectType } from "next/navigation";
 
 import {
   MAX_AMOUNT,
@@ -163,6 +164,16 @@ export async function savePlanAction(
   revalidatePath("/admin/plans");
   revalidatePath("/admin");
   revalidatePath("/admin/payments");
+
+  // An edit is finished. Drop `?edit=` so the editor closes, and name the
+  // period so the plans page can say which row changed. `replace` so Back
+  // does not reopen the editor that was just left.
+  if (mode === "edit") {
+    redirect(
+      `/admin/plans?updated=${encodeURIComponent(result.row.period)}`,
+      RedirectType.replace,
+    );
+  }
 
   return {
     status: "done",

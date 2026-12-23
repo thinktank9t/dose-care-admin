@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 
+import { Footer } from "@/components/Footer";
 import { SignInForm } from "@/app/sign-in/SignInForm";
 import { getSessionUser } from "@/lib/auth";
 import { operatorCanSignIn } from "@/lib/operators";
@@ -27,14 +28,17 @@ export default async function SignInPage({
   }
 
   return (
-    <main id="main" className="flex flex-1 items-center">
-      <div className="container-page py-14">
-        <div className="mx-auto max-w-md">
-          <div className="card p-7">
-            <SignInForm next={next} />
+    <>
+      <main id="main" className="flex flex-1 items-center">
+        <div className="container-page py-14">
+          <div className="mx-auto max-w-md">
+            <div className="card p-7">
+              <SignInForm next={next} />
+            </div>
           </div>
         </div>
-      </div>
-    </main>
+      </main>
+      <Footer />
+    </>
   );
 }

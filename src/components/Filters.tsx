@@ -52,7 +52,7 @@ export function FilterPill({
       aria-current={active ? "page" : undefined}
       className={`pill h-9 px-4 text-[13px] ${
         active
-          ? "bg-accent-soft text-accent-ink"
+          ? "bg-accent text-white"
           : "border border-line bg-surface text-ink-2"
       }`}
     >
@@ -80,11 +80,14 @@ export function SearchForm({
   defaultValue,
   placeholder,
   hidden = {},
+  compact = false,
 }: {
   action: string;
   defaultValue?: string;
   placeholder: string;
   hidden?: Record<string, string | undefined>;
+  /** Toolbar field. Enter submits; there is no separate Search button. */
+  compact?: boolean;
 }) {
   return (
     <form action={action} method="get" className="flex items-center gap-2">
@@ -103,13 +106,15 @@ export function SearchForm({
           defaultValue={defaultValue}
           placeholder={placeholder}
           aria-label={placeholder}
-          className="field h-10 w-[15rem] rounded-xl pl-9 text-[13px]"
+          className={`field pl-9 text-[13px] ${compact ? "h-9 w-48" : "h-10 w-[15rem] rounded-xl"}`}
           data-testid="admin-search"
         />
       </div>
-      <button type="submit" className="btn btn-secondary btn-sm">
-        Search
-      </button>
+      {compact ? null : (
+        <button type="submit" className="btn btn-secondary btn-sm">
+          Search
+        </button>
+      )}
     </form>
   );
 }
@@ -123,11 +128,14 @@ export function Pagination({
   pageSize,
   total,
   hrefFor,
+  embedded = false,
 }: {
   page: number;
   pageSize: number;
   total: number;
   hrefFor: (page: number) => string;
+  /** Sits in a card footer. Shorter labels, no outer margin. */
+  embedded?: boolean;
 }) {
   if (total === 0) return null;
 
@@ -135,8 +143,10 @@ export function Pagination({
   const to = Math.min(page * pageSize, total);
   const lastPage = Math.max(1, Math.ceil(total / pageSize));
 
+  const prev = embedded ? "Prev" : "Previous";
+
   return (
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+    <div className={`flex flex-wrap items-center justify-between gap-3 ${embedded ? "" : "mt-4"}`}>
       <p className="text-small text-ink-3" data-testid="page-range">
         {from}–{to} of {total}
       </p>
@@ -147,11 +157,11 @@ export function Pagination({
             className="btn btn-secondary btn-sm"
             data-testid="page-prev"
           >
-            Previous
+            {prev}
           </Link>
         ) : (
           <span className="btn btn-secondary btn-sm" aria-disabled="true">
-            Previous
+            {prev}
           </span>
         )}
         {page < lastPage ? (

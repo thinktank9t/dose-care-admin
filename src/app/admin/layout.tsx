@@ -1,6 +1,9 @@
+import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { SidebarNav, SidebarNavMobile } from "@/components/SidebarNav";
 import { getSessionUser } from "@/lib/auth";
+import { countPaymentsAwaitingReview } from "@/lib/db/payments";
+import { hasServiceKey } from "@/lib/supabase/admin";
 
 /**
  * The dashboard shell.
@@ -29,25 +32,38 @@ import { getSessionUser } from "@/lib/auth";
  */
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const user = await getSessionUser();
+  let pendingPayments = 0;
+  if (user && hasServiceKey()) {
+    try {
+      pendingPayments = await countPaymentsAwaitingReview();
+    } catch {
+      pendingPayments = 0;
+    }
+  }
 
   return (
     <>
       <Header email={user?.email} />
 
-      {/* `flex-1` and nothing else — a min-height here would stack with the
-          header and footer and guarantee a scrollbar on every page. */}
       <div className="flex flex-1">
-        <aside className="hidden w-60 shrink-0 border-r border-line bg-bg-alt/40 sm:block">
-          <div className="sticky top-16 py-8">
-            <SidebarNav />
+        <aside className="hidden w-60 shrink-0 border-r border-line bg-bg-alt sm:block">
+          <div className="sticky top-16 flex h-[calc(100svh-4rem)] flex-col justify-between py-4">
+            <SidebarNav pendingPayments={pendingPayments} />
+            <p className="mx-3 rounded-xl bg-surface px-3.5 py-3 text-small text-ink-2">
+              <span className="label-micro block">bKash sync</span>
+              <span className="mt-1 block">Dhaka time (UTC+6)</span>
+            </p>
           </div>
         </aside>
 
-        <div className="min-w-0 flex-1">
-          <div className="border-b border-line bg-bg-alt/40 sm:hidden">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="border-b border-line bg-bg-alt sm:hidden">
             <SidebarNavMobile />
           </div>
-          <main id="main">{children}</main>
+          <main id="main" className="flex-1">
+            {children}
+          </main>
+          <Footer />
         </div>
       </div>
     </>
